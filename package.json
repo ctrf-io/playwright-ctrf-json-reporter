@@ -1,6 +1,6 @@
 {
 	"name": "playwright-ctrf-json-reporter",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "A Playwright JSON test reporter to create test results reports",
 	"type": "module",
 	"main": "./dist/index.cjs",
@@ -67,17 +67,17 @@
 		"url": "https://github.com/ctrf-io/.github/blob/main/SECURITY.md"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.8",
+		"@biomejs/biome": "2.6.10",
 		"@d2t/vitest-ctrf-json-reporter": "1.3.0",
-		"@playwright/test": "1.65.1",
-		"@types/node": "26.6.6",
-		"@vitest/coverage-v8": "5.1.1",
+		"@playwright/test": "1.65.2",
+		"@types/node": "26.6.11",
+		"@typescript/native": "npm:typescript@7.0.2",
+		"@vitest/coverage-v8": "5.1.2",
+		"ajv": "8.20.0",
+		"ajv-formats": "3.0.1",
 		"tsup": "9.0.0",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
-		"vitest": "5.1.1",
-		"@typescript/native": "npm:typescript@7.0.2",
-		"ajv": "8.20.0",
-		"ajv-formats": "3.0.1"
+		"vitest": "5.1.2"
 	},
 	"dependencies": {
 		"ctrf": "0.6.0"
