@@ -515,8 +515,8 @@
 			"reason": "The Playwright adapter does not emit this optional property"
 		},
 		"results.extra": {
-			"supported": true,
-			"reason": "Emitted by the adapter"
+			"supported": false,
+			"reason": "The Playwright adapter does not emit this optional property"
 		},
 		"insights": {
 			"supported": false,
@@ -739,20 +739,20 @@
 			"reason": "Emitted by the adapter"
 		},
 		"results.errors": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.errors[].message": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.errors[].trace": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.errors[].extra": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		}
 	},
 	"rules": {
@@ -849,8 +849,8 @@
 			"reason": "The reporter does not implement the optional diagnostic or CTRF derivation capability required for this scenario."
 		},
 		"global-errors-belong-to-run": {
-			"supported": false,
-			"reason": "The reporter does not implement the optional diagnostic or CTRF derivation capability required for this scenario."
+			"supported": true,
+			"reason": "Applicable to supported output"
 		},
 		"thread-ids-belong-to-attempt": {
 			"supported": true,

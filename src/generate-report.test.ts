@@ -746,25 +746,41 @@ describe("onError global errors", () => {
 		...overrides,
 	});
 
-	it("leaves results.extra undefined when there are no global errors", () => {
+	it("omits results.errors when there are no global errors", () => {
 		const reporter = new GenerateCtrfReport();
 		reporter.onEnd();
-		expect(reporter.ctrfReport.results.extra).toBeUndefined();
+		expect(reporter.ctrfReport.results).not.toHaveProperty("errors");
 	});
 
-	it("records a global error under results.extra.errors", () => {
+	it("records a global error under results.errors", () => {
+		const reporter = new GenerateCtrfReport();
+		reporter.onBegin(fakeConfig, fakeSuite("", "root"));
+		reporter.onError(globalError());
+		reporter.onEnd();
+		expect(reporter.ctrfReport.results.errors).toEqual([
+			{
+				message: "global setup failed",
+				trace:
+					"Error: global setup failed\n    at globalSetup (global-setup.ts:12:11)",
+				extra: {
+					location: { file: "global-setup.ts", line: 12, column: 11 },
+				},
+			},
+		]);
+		expect(reporter.ctrfReport.results.extra).toBeUndefined();
+		expect(() =>
+			validateStrict(JSON.parse(JSON.stringify(reporter.ctrfReport))),
+		).not.toThrow();
+	});
+
+	it("does not count global errors as test results", () => {
 		const reporter = new GenerateCtrfReport();
 		reporter.onError(globalError());
 		reporter.onEnd();
-		expect(reporter.ctrfReport.results.extra).toEqual({
-			errors: [
-				{
-					message: "global setup failed",
-					stack:
-						"Error: global setup failed\n    at globalSetup (global-setup.ts:12:11)",
-					location: { file: "global-setup.ts", line: 12, column: 11 },
-				},
-			],
+		expect(reporter.ctrfReport.results.tests).toEqual([]);
+		expect(reporter.ctrfReport.results.summary).toMatchObject({
+			tests: 0,
+			failed: 0,
 		});
 	});
 
@@ -775,12 +791,10 @@ describe("onError global errors", () => {
 			workerIndex: 3,
 		} as WorkerInfo);
 		reporter.onEnd();
-		const errors = (
-			reporter.ctrfReport.results.extra as { errors: Record<string, unknown>[] }
-		).errors;
+		const errors = reporter.ctrfReport.results.errors ?? [];
 		expect(errors.map((e) => e.message)).toEqual(["first", "second"]);
-		expect(errors[0].workerIndex).toBeUndefined();
-		expect(errors[1].workerIndex).toBe(3);
+		expect(errors[0]?.extra).not.toHaveProperty("workerIndex");
+		expect(errors[1]?.extra).toMatchObject({ workerIndex: 3 });
 	});
 
 	it("omits absent fields instead of emitting undefined", () => {
@@ -794,10 +808,8 @@ describe("onError global errors", () => {
 			}),
 		);
 		reporter.onEnd();
-		const errors = (
-			reporter.ctrfReport.results.extra as { errors: Record<string, unknown>[] }
-		).errors;
-		expect(Object.keys(errors[0])).toEqual(["message"]);
+		const errors = reporter.ctrfReport.results.errors ?? [];
+		expect(Object.keys(errors[0] ?? {})).toEqual(["message"]);
 	});
 
 	it("preserves an existing results.extra value", () => {
@@ -805,22 +817,18 @@ describe("onError global errors", () => {
 		reporter.ctrfReport.results.extra = { build: { id: "abc" } };
 		reporter.onError(globalError());
 		reporter.onEnd();
-		expect(reporter.ctrfReport.results.extra).toMatchObject({
+		expect(reporter.ctrfReport.results.extra).toEqual({
 			build: { id: "abc" },
 		});
-		expect(
-			(reporter.ctrfReport.results.extra as { errors: unknown[] }).errors,
-		).toHaveLength(1);
+		expect(reporter.ctrfReport.results.errors).toHaveLength(1);
 	});
 
 	it("includes a primitive value when one was thrown", () => {
 		const reporter = new GenerateCtrfReport();
 		reporter.onError(globalError({ value: "boom" }));
 		reporter.onEnd();
-		const errors = (
-			reporter.ctrfReport.results.extra as { errors: Record<string, unknown>[] }
-		).errors;
-		expect(errors[0].value).toBe("boom");
+		const errors = reporter.ctrfReport.results.errors ?? [];
+		expect(errors[0]?.extra).toMatchObject({ value: "boom" });
 	});
 
 	it("omits a non-primitive value", () => {
@@ -829,10 +837,8 @@ describe("onError global errors", () => {
 			globalError({ value: { nested: true } as unknown as string }),
 		);
 		reporter.onEnd();
-		const errors = (
-			reporter.ctrfReport.results.extra as { errors: Record<string, unknown>[] }
-		).errors;
-		expect(Object.keys(errors[0])).not.toContain("value");
+		const errors = reporter.ctrfReport.results.errors ?? [];
+		expect(errors[0]?.extra).not.toHaveProperty("value");
 	});
 
 	it("strips ANSI escape sequences from error text", () => {
@@ -846,37 +852,24 @@ describe("onError global errors", () => {
 			}),
 		);
 		reporter.onEnd();
-		const errors = (
-			reporter.ctrfReport.results.extra as { errors: Record<string, unknown>[] }
-		).errors;
+		const errors = reporter.ctrfReport.results.errors ?? [];
 		expect(errors[0]).toMatchObject({
 			message: "global setup failed",
-			stack: "Error: global setup failed\n    at setup",
-			snippet: " 1 | throw boom",
-			value: "boom",
+			trace: "Error: global setup failed\n    at setup",
+			extra: { snippet: " 1 | throw boom", value: "boom" },
 		});
 	});
 
-	it("omits message when the error carries none", () => {
+	it("falls back to a message when the error carries no details", () => {
 		const reporter = new GenerateCtrfReport();
-		reporter.onError(
-			globalError({
-				message: undefined,
-				stack: undefined,
-				location: undefined,
-				snippet: undefined,
-				value: undefined,
-			}),
-		);
+		reporter.onError({});
 		reporter.onEnd();
-		const errors = (
-			reporter.ctrfReport.results.extra as { errors: Record<string, unknown>[] }
-		).errors;
 		// `toStrictEqual` rather than `toEqual`: the latter treats a key whose
-		// value is `undefined` as absent, which would let an
-		// `{ message: undefined }` regression pass unnoticed.
-		expect(errors[0]).toStrictEqual({});
-		expect(Object.keys(errors[0] ?? {})).toEqual([]);
+		// value is `undefined` as absent, which would let a `{ trace: undefined }`
+		// regression pass unnoticed.
+		expect(reporter.ctrfReport.results.errors).toStrictEqual([
+			{ message: "Unknown error" },
+		]);
 	});
 });
 

@@ -170,6 +170,18 @@ The test object in the report includes the following [CTRF properties](https://c
 | `screenshot`  | String           | Optional | A base64 encoded screenshot taken during the test.                                  |
 | `steps`       | Array of Objects | Optional | Individual steps in the test, especially for BDD-style testing.                     |
 
+## Run-level errors
+
+Some failures belong to the run rather than to a single test: a global setup or teardown error, a worker-scoped fixture that throws during teardown, or an unhandled exception in a worker. Playwright exits non-zero even when every test passed.
+
+These errors are reported under [`results.errors`](https://github.com/ctrf-io/ctrf/blob/v0.3.0/spec/ctrf.md#65-errors). They are not counted in `summary` or added to `tests`, so check `results.errors` as well as `summary.failed` when deciding whether a run succeeded.
+
+| Name      | Type   | Required | Details                                                                                                           |
+| --------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `message` | String | Optional | The error message.                                                                                                |
+| `trace`   | String | Optional | The stack trace.                                                                                                  |
+| `extra`   | Object | Optional | Playwright details, when available: `location`, `snippet`, `value` (if a non-error was thrown) and `workerIndex`. |
+
 ## Extra
 
 The `extra` field lets you attach custom metadata to individual test results at runtime. This data is merged into the `extra` field of each test in the CTRF report.
