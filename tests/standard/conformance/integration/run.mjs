@@ -195,7 +195,7 @@ try {
 		samples: [],
 		repeated: ["full", "annotated"],
 		shards: ["shard-one", "shard-two"],
-		producerExtensionKeys: ["errors", "annotations", "fixture.metadata"],
+		producerExtensionKeys: ["annotations", "fixture.metadata"],
 		warnings: [],
 	};
 	for (const scenario of scenarios) {

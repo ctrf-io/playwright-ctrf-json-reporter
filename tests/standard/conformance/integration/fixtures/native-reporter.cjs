@@ -1,12 +1,16 @@
 const fs = require("node:fs");
 
 class NativeWitness {
+	errors = [];
 	onConfigure(config) {
 		this.version = config.version;
 	}
 	onBegin(config, suite) {
 		this.version = config.version;
 		this.suite = suite;
+	}
+	onError(error, workerInfo) {
+		this.errors.push({ ...error, workerIndex: workerInfo?.workerIndex });
 	}
 	onEnd() {
 		const tests = (this.suite?.allTests() ?? [])
@@ -37,7 +41,7 @@ class NativeWitness {
 			});
 		fs.writeFileSync(
 			"native.json",
-			JSON.stringify({ version: this.version, tests }),
+			JSON.stringify({ version: this.version, tests, errors: this.errors }),
 		);
 	}
 }

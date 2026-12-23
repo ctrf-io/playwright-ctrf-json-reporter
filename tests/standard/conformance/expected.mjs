@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from "node:util";
+
 // Playwright adapter oracle. The shared checker imports neither the reporter
 // implementation nor this framework-specific mapping.
 
@@ -10,6 +12,25 @@ const thread = (attempt, shardId) =>
 				threadId: `${shardId ? `${shardId}/` : ""}worker-${attempt.workerIndex}`,
 			}
 		: {};
+
+// Playwright reports run errors with the stack as `stack`; anything CTRF has no
+// field for is producer metadata.
+const runError = ({ message, stack, ...details }) => {
+	const plain = (value) =>
+		typeof value === "string" ? stripVTControlCharacters(value) : value;
+	const present = (fields) =>
+		Object.fromEntries(
+			Object.entries(fields)
+				.filter(([, value]) => value !== undefined)
+				.map(([key, value]) => [key, plain(value)]),
+		);
+	const { location, snippet, value, workerIndex } = details;
+	const extra = present({ location, snippet, value, workerIndex });
+	return {
+		...present({ message, trace: stack }),
+		...(Object.keys(extra).length ? { extra } : {}),
+	};
+};
 
 export function expectedReport(native, options = {}) {
 	const cases = native.tests.map((test) => {
@@ -100,6 +121,7 @@ export function expectedReport(native, options = {}) {
 			tool: { name: "playwright", version: native.version },
 			summary,
 			tests: cases,
+			...(native.errors?.length ? { errors: native.errors.map(runError) } : {}),
 			environment,
 		},
 	};

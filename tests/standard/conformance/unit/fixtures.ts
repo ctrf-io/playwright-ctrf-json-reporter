@@ -5,6 +5,7 @@ import type {
 	Suite,
 	TestCase,
 	TestResult,
+	WorkerInfo,
 } from "@playwright/test/reporter";
 import GenerateCtrfReport from "../../../../src/generate-report";
 import { configuredOptions, expectedReport } from "../expected.mjs";
@@ -124,6 +125,14 @@ function suite() {
 	for (const value of [root, file, group]) value.allTests = () => group.tests;
 	const native = {
 		version: "1.64.0",
+		errors: [
+			{
+				message: "global diagnostic",
+				stack: "Error: global diagnostic\n    at worker.js:18:5",
+				location: { file: "worker.js", line: 18, column: 5 },
+				workerIndex: 0,
+			},
+		],
 		tests: group.tests.map((test, index) => ({
 			id: test.id,
 			name: test.title,
@@ -171,7 +180,8 @@ export function unitContext() {
 				if (!name.includes("build-number")) throw error;
 				continue;
 			}
-			reporter.onError({ message: "global diagnostic" });
+			for (const { workerIndex, ...error } of native.errors)
+				reporter.onError(error, { workerIndex } as WorkerInfo);
 			vi.setSystemTime(epoch + 1000);
 			reporter.onEnd();
 			const bytes = Buffer.from(String(write.mock.lastCall?.[1]), "utf8");
@@ -198,7 +208,7 @@ export function unitContext() {
 			["full", "repeated"].includes(sample.name),
 		),
 		shards: samples.filter((sample) => sample.name.startsWith("shard-")),
-		producerExtensionKeys: ["errors", "annotations", "fixture.metadata"],
+		producerExtensionKeys: ["annotations", "fixture.metadata"],
 		warnings: [] as string[],
 	};
 }

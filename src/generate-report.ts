@@ -20,6 +20,7 @@ import type {
 	Test,
 	Environment,
 	Attachment,
+	GlobalError,
 	RetryAttempt,
 } from "ctrf";
 import { CURRENT_SPEC_VERSION } from "ctrf";
@@ -60,7 +61,7 @@ class GenerateCtrfReport implements Reporter {
 	readonly defaultOutputDir = "ctrf";
 	private suite: Suite | undefined;
 	private startTime: number | undefined;
-	private readonly globalErrors: Record<string, unknown>[] = [];
+	private readonly globalErrors: GlobalError[] = [];
 
 	constructor(config?: Partial<ReporterConfigOptions>) {
 		this.reporterConfigOptions = {
@@ -154,17 +155,12 @@ class GenerateCtrfReport implements Reporter {
 	 * Playwright reports failures that belong to the run rather than to a single
 	 * test through this hook: unhandled exceptions in a worker, global
 	 * setup/teardown failures and config errors. They are surfaced in the CTRF
-	 * report under `results.extra.errors`, because the CTRF schema has no
-	 * dedicated field for them.
+	 * report under `results.errors` and are never counted as test results.
+	 *
+	 * @see [CTRF §6.5: Errors](https://github.com/ctrf-io/ctrf/blob/v0.3.0/spec/ctrf.md#65-errors)
 	 */
 	onError(error: TestError, workerInfo?: WorkerInfo): void {
-		const serialized = this.serializeGlobalError(error);
-
-		if (workerInfo !== undefined) {
-			serialized.workerIndex = workerInfo.workerIndex;
-		}
-
-		this.globalErrors.push(serialized);
+		this.globalErrors.push(this.serializeGlobalError(error, workerInfo));
 	}
 
 	onEnd(): void {
@@ -175,10 +171,7 @@ class GenerateCtrfReport implements Reporter {
 		}
 
 		if (this.globalErrors.length > 0) {
-			this.ctrfReport.results.extra = {
-				...this.ctrfReport.results.extra,
-				errors: this.globalErrors,
-			};
+			this.ctrfReport.results.errors = this.globalErrors;
 		}
 
 		if (this.suite !== undefined) {
@@ -192,31 +185,44 @@ class GenerateCtrfReport implements Reporter {
 	}
 
 	/**
-	 * Serialize a global error into a JSON-safe object, omitting absent fields
-	 * rather than emitting explicit `undefined` values.
+	 * Map a Playwright global error to a CTRF global error, omitting absent
+	 * fields rather than emitting explicit `undefined` values. Details without a
+	 * dedicated CTRF field go under `extra`.
 	 */
-	serializeGlobalError(error: TestError): Record<string, unknown> {
-		const serialized: Record<string, unknown> = {};
+	serializeGlobalError(error: TestError, workerInfo?: WorkerInfo): GlobalError {
+		const serialized: GlobalError = {};
+		const extra: Record<string, unknown> = {};
 
 		if (error.message !== undefined) {
 			serialized.message = stripAnsi(error.message);
 		}
 		if (error.stack !== undefined) {
-			serialized.stack = stripAnsi(error.stack);
+			serialized.trace = stripAnsi(error.stack);
 		}
 		if (error.location !== undefined) {
-			serialized.location = error.location;
+			extra.location = error.location;
 		}
 		if (error.snippet !== undefined) {
-			serialized.snippet = stripAnsi(error.snippet);
+			extra.snippet = stripAnsi(error.snippet);
 		}
 		if (typeof error.value === "string") {
-			serialized.value = stripAnsi(error.value);
+			extra.value = stripAnsi(error.value);
 		} else if (
 			typeof error.value === "number" ||
 			typeof error.value === "boolean"
 		) {
-			serialized.value = error.value;
+			extra.value = error.value;
+		}
+		if (workerInfo !== undefined) {
+			extra.workerIndex = workerInfo.workerIndex;
+		}
+
+		if (Object.keys(extra).length > 0) {
+			serialized.extra = extra;
+		}
+		// CTRF requires every global error to be a non-empty object.
+		if (Object.keys(serialized).length === 0) {
+			serialized.message = "Unknown error";
 		}
 
 		return serialized;
