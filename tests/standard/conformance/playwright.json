@@ -683,8 +683,8 @@
 			"reason": "Source reports are not CTRF inputs; this producer does not emit document provenance."
 		},
 		"results.tests[].description": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].assertionFailures": {
 			"supported": false,

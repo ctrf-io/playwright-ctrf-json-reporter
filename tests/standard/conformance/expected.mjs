@@ -11,6 +11,15 @@ const thread = (attempt, shardId) =>
 			}
 		: {};
 
+// Playwright has no description field: an annotation of type "description" holds
+// it. Suite annotations come before the test's own, so the last one is closest.
+const description = (annotations = []) => {
+	const texts = annotations
+		.filter(({ type, description }) => type === "description" && description)
+		.map(({ description }) => description);
+	return texts.length ? { description: texts.at(-1) } : {};
+};
+
 export function expectedReport(native, options = {}) {
 	const cases = native.tests.map((test) => {
 		const last = test.attempts.at(-1);
@@ -40,6 +49,7 @@ export function expectedReport(native, options = {}) {
 			rawStatus: last.status,
 			suite: test.suite,
 			tags: test.tags,
+			...description(test.annotations),
 			type: options.testType ?? "e2e",
 			filePath: test.filePath,
 			retries: test.attempts.length - 1,
