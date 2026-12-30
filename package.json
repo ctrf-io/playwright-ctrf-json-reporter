@@ -1,6 +1,6 @@
 {
 	"name": "playwright-ctrf-json-reporter",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"description": "A Playwright JSON test reporter to create test results reports",
 	"type": "module",
 	"main": "./dist/index.cjs",
