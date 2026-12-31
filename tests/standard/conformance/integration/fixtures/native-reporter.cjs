@@ -24,6 +24,7 @@ class NativeWitness {
 					expectedCtrfStatus,
 					suite: test.titlePath().slice(0, -1).filter(Boolean),
 					tags: test.tags,
+					annotations: test.annotations,
 					filePath: test.location.file,
 					attempts: test.results.map((result) => ({
 						status: result.status,

@@ -103,8 +103,22 @@ if (mode === "all-passed") {
 		console.error("controlled stderr");
 	});
 } else if (mode === "configured-fields") {
-	test("configured case @standard", async () => {
-		await test.step("configured step", () => expect(true).toBe(true));
-		await extra({ "fixture.metadata": { configured: true } });
+	test("has no description", () => {});
+	test.describe("described suite", {
+		annotation: { type: "description", description: "suite description" },
+	}, () => {
+		test("configured case @standard", {
+			annotation: { type: "description", description: "test description" },
+		}, async () => {
+			await test.step("configured step", () => expect(true).toBe(true));
+			await extra({ "fixture.metadata": { configured: true } });
+		});
+		test("inherits the suite description", () => {});
+		test("describes itself while running", () => {
+			test.info().annotations.push({
+				type: "description",
+				description: "runtime description",
+			});
+		});
 	});
 }

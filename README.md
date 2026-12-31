@@ -148,6 +148,7 @@ The test object in the report includes the following [CTRF properties](https://c
 | Name          | Type             | Required | Details                                                                             |
 | ------------- | ---------------- | -------- | ----------------------------------------------------------------------------------- |
 | `name`        | String           | Required | The name of the test.                                                               |
+| `description` | String           | Optional | The text of the test's `description` annotation. See [Description](#description).   |
 | `status`      | String           | Required | The outcome of the test. One of: `passed`, `failed`, `skipped`, `pending`, `other`. |
 | `duration`    | Number           | Required | The time taken for the test execution, in milliseconds.                             |
 | `start`       | Number           | Optional | The start time of the test as a Unix epoch timestamp.                               |
@@ -231,6 +232,23 @@ The resulting `extra` field in the CTRF report:
 ## Advanced usage
 
 Some features require additional setup or usage considerations.
+
+### Description
+
+Add an annotation of type `description` to include a description of the test in the report:
+
+```javascript
+test("checkout", {
+	annotation: {
+		type: "description",
+		description: "Checks that a guest can pay by card",
+	},
+}, async ({ page }) => {
+	// ...
+});
+```
+
+If there is more than one, the last is used, so a test's own description overrides one set on its `describe` block. This does not need the `annotations` option.
 
 ### Annotations
 

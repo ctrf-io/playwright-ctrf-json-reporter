@@ -115,7 +115,11 @@ function suite() {
 		expectedStatus,
 		location: { file: "/fixture/fixture.spec.ts", line: 10, column: 1 },
 		tags: ["@standard"],
-		annotations: [{ type: "issue", description: "fixture" }],
+		annotations: [
+			{ type: "issue", description: "fixture" },
+			{ type: "description", description: "suite description" },
+			{ type: "description", description: `checks ${name}` },
+		],
 		parent: group,
 		results: attempts.map((status, retry) => result(status, retry)),
 	})) as unknown as TestCase[];
@@ -130,6 +134,7 @@ function suite() {
 			expectedCtrfStatus: definitions[index][3],
 			suite: [file.title, group.title],
 			tags: test.tags,
+			annotations: test.annotations,
 			filePath: test.location.file,
 			attempts: test.results.map((attempt) => ({
 				...attempt,

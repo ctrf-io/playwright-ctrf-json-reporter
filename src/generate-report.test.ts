@@ -599,6 +599,64 @@ describe("GenerateCtrfReport", () => {
 		});
 	});
 
+	describe("description", () => {
+		const describedTestCase = (
+			annotations: TestCase["annotations"],
+		): TestCase => ({ ...fakeAnnotatedTestCase(), annotations }) as TestCase;
+
+		const descriptionOf = (
+			annotations: TestCase["annotations"],
+			options = {},
+		): string | undefined => {
+			const reporter = new GenerateCtrfReport(options);
+			reporter.processTest(describedTestCase(annotations));
+			return reporter.ctrfReport.results.tests[0]?.description;
+		};
+
+		it("comes from the description annotation, without the annotations option", () => {
+			expect(
+				descriptionOf([
+					{ type: "issue", description: "CTR-101" },
+					{ type: "description", description: "Checks the login form" },
+					{ type: "slow", description: "Known to be slow" },
+				]),
+			).toBe("Checks the login form");
+		});
+
+		it("uses the last one, so a test overrides its describe block", () => {
+			expect(
+				descriptionOf([
+					{ type: "description", description: "From the describe block" },
+					{ type: "description", description: "From the test" },
+				]),
+			).toBe("From the test");
+		});
+
+		it("ignores description annotations without text", () => {
+			expect(
+				descriptionOf([
+					{ type: "description", description: "Has text" },
+					{ type: "description", description: "  " },
+					{ type: "description" },
+				]),
+			).toBe("Has text");
+		});
+
+		it("is omitted when there is no description annotation", () => {
+			expect(
+				descriptionOf([{ type: "issue", description: "CTR-101" }]),
+			).toBeUndefined();
+		});
+
+		it("is omitted from minimal reports", () => {
+			expect(
+				descriptionOf([{ type: "description", description: "Not emitted" }], {
+					minimal: true,
+				}),
+			).toBeUndefined();
+		});
+	});
+
 	describe("deepMerge", () => {
 		let reporter: GenerateCtrfReport;
 

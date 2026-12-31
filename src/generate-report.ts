@@ -299,6 +299,7 @@ class GenerateCtrfReport implements Reporter {
 			test.trace = this.extractFailureDetails(testResult).trace;
 			test.snippet = this.extractFailureDetails(testResult).snippet;
 			test.rawStatus = testResult.status;
+			test.description = this.extractDescription(testCase);
 			test.tags = testCase.tags ?? [];
 			test.type = this.reporterConfigOptions.testType ?? "e2e";
 			test.filePath = testCase.location.file;
@@ -608,6 +609,17 @@ class GenerateCtrfReport implements Reporter {
 		return shardId
 			? `${shardId}/worker-${workerIndex}`
 			: `worker-${workerIndex}`;
+	}
+
+	/**
+	 * CTRF description for a test. Playwright has no description field, so it is
+	 * read from annotations of type `description`. Annotations from describe
+	 * blocks come before the test's own, so the last one with text wins.
+	 */
+	extractDescription(testCase: TestCase): string | undefined {
+		return testCase.annotations?.findLast(
+			({ type, description }) => type === "description" && description?.trim(),
+		)?.description;
 	}
 
 	/** Calculate a Playwright test stop time in Unix epoch milliseconds. */
