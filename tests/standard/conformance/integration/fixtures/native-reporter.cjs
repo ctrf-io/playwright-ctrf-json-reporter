@@ -31,6 +31,24 @@ class NativeWitness {
 						duration: result.duration,
 						workerIndex: result.workerIndex,
 						startTime: result.startTime.toISOString(),
+						...(result.error
+							? {
+									error: {
+										...(result.error.message !== undefined
+											? { message: result.error.message }
+											: {}),
+										...(result.error.stack !== undefined
+											? { stack: result.error.stack }
+											: {}),
+									},
+								}
+							: {}),
+						errors: (result.errors ?? []).map((error) => ({
+							...(error.message !== undefined
+								? { message: error.message }
+								: {}),
+							...(error.stack !== undefined ? { stack: error.stack } : {}),
+						})),
 						stdout: result.stdout.map((value) => value.toString()),
 						stderr: result.stderr.map((value) => value.toString()),
 					})),

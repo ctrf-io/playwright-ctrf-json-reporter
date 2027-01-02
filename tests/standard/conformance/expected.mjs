@@ -11,6 +11,34 @@ const thread = (attempt, shardId) =>
 			}
 		: {};
 
+// Independent ANSI stripping for oracle verification.
+const ansiPattern =
+	/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g;
+const stripAnsi = (value) => value.replace(ansiPattern, "");
+
+// CTRF 0.3.0 assertionFailures are attributed strictly to the attempt that
+// recorded them. Passing/skipped attempts record `undefined` so the checker
+// verifies the property is omitted rather than carried over from a retry.
+const assertionFailuresFor = (attempt) => {
+	if (!["failed", "timedOut", "interrupted"].includes(attempt.status)) {
+		return { assertionFailures: undefined };
+	}
+	const errors =
+		Array.isArray(attempt.errors) && attempt.errors.length > 0
+			? attempt.errors
+			: attempt.error
+				? [attempt.error]
+				: [];
+	const failures = [];
+	for (const error of errors) {
+		const failure = {};
+		if (error.message !== undefined) failure.message = stripAnsi(error.message);
+		if (error.stack !== undefined) failure.trace = stripAnsi(error.stack);
+		if (Object.keys(failure).length > 0) failures.push(failure);
+	}
+	return { assertionFailures: failures.length > 0 ? failures : undefined };
+};
+
 // Playwright has no description field: an annotation of type "description" holds
 // it. Suite annotations come before the test's own, so the last one is closest.
 const description = (annotations = []) => {
@@ -66,11 +94,13 @@ export function expectedReport(native, options = {}) {
 			stdout: last.stdout,
 			stderr: last.stderr,
 			...thread(last, options.shardId),
+			...assertionFailuresFor(last),
 			...(test.attempts.length > 1
 				? {
-						retryAttempts: test.attempts
-							.slice(0, -1)
-							.map((attempt) => thread(attempt, options.shardId)),
+						retryAttempts: test.attempts.slice(0, -1).map((attempt) => ({
+							...thread(attempt, options.shardId),
+							...assertionFailuresFor(attempt),
+						})),
 					}
 				: {}),
 		};

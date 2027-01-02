@@ -21,6 +21,7 @@ import type {
 	Environment,
 	Attachment,
 	RetryAttempt,
+	AssertionFailure,
 } from "ctrf";
 import { CURRENT_SPEC_VERSION } from "ctrf";
 
@@ -298,6 +299,10 @@ class GenerateCtrfReport implements Reporter {
 			test.message = this.extractFailureDetails(testResult).message;
 			test.trace = this.extractFailureDetails(testResult).trace;
 			test.snippet = this.extractFailureDetails(testResult).snippet;
+			const assertionFailures = this.extractAssertionFailures(testResult);
+			if (assertionFailures !== undefined) {
+				test.assertionFailures = assertionFailures;
+			}
 			test.rawStatus = testResult.status;
 			test.description = this.extractDescription(testCase);
 			test.tags = testCase.tags ?? [];
@@ -361,6 +366,11 @@ class GenerateCtrfReport implements Reporter {
 						),
 						threadId: this.threadIdFor(retryResult),
 					};
+					const retryAssertionFailures =
+						this.extractAssertionFailures(retryResult);
+					if (retryAssertionFailures !== undefined) {
+						retryAttempt.assertionFailures = retryAssertionFailures;
+					}
 					test.retryAttempts.push(retryAttempt);
 				}
 			}
@@ -672,6 +682,49 @@ class GenerateCtrfReport implements Reporter {
 			return failureDetails;
 		}
 		return {};
+	}
+
+	/**
+	 * Extract CTRF 0.3.0 `assertionFailures` attributable to a single attempt.
+	 *
+	 * Uses `testResult.errors` when populated (e.g. multiple soft assertions)
+	 * and falls back to `[testResult.error]` when only the single error field is
+	 * set. Never infers `expected` or `actual` from diagnostic message text, and
+	 * omits empty entries and empty arrays to satisfy the schema constraints.
+	 */
+	extractAssertionFailures(
+		testResult: TestResult,
+	): AssertionFailure[] | undefined {
+		if (
+			testResult.status !== "failed" &&
+			testResult.status !== "timedOut" &&
+			testResult.status !== "interrupted"
+		) {
+			return undefined;
+		}
+
+		const sourceErrors =
+			Array.isArray(testResult.errors) && testResult.errors.length > 0
+				? testResult.errors
+				: testResult.error !== undefined
+					? [testResult.error]
+					: [];
+
+		const failures: AssertionFailure[] = [];
+		for (const error of sourceErrors) {
+			const failure: AssertionFailure = {};
+			if (error.message !== undefined) {
+				failure.message = stripAnsi(error.message);
+			}
+			if (error.stack !== undefined) {
+				failure.trace = stripAnsi(error.stack);
+			}
+			if (Object.keys(failure).length > 0) {
+				failures.push(failure);
+			}
+		}
+
+		return failures.length > 0 ? failures : undefined;
 	}
 
 	/**
