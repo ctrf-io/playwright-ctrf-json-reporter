@@ -687,52 +687,52 @@
 			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].assertionFailures": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].assertionFailures[].message": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].assertionFailures[].trace": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].assertionFailures[].expected": {
 			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"reason": "Playwright TestError does not expose a structured expected value"
 		},
 		"results.tests[].assertionFailures[].actual": {
 			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"reason": "Playwright TestError does not expose a structured actual value"
 		},
 		"results.tests[].assertionFailures[].extra": {
 			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"reason": "The Playwright adapter does not emit this optional property"
 		},
 		"results.tests[].retryAttempts[].assertionFailures": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].retryAttempts[].assertionFailures[].message": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].retryAttempts[].assertionFailures[].trace": {
-			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"supported": true,
+			"reason": "Emitted by the adapter"
 		},
 		"results.tests[].retryAttempts[].assertionFailures[].expected": {
 			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"reason": "Playwright TestError does not expose a structured expected value"
 		},
 		"results.tests[].retryAttempts[].assertionFailures[].actual": {
 			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"reason": "Playwright TestError does not expose a structured actual value"
 		},
 		"results.tests[].retryAttempts[].assertionFailures[].extra": {
 			"supported": false,
-			"reason": "The reporter does not yet emit this optional CTRF 0.3.0 property."
+			"reason": "The Playwright adapter does not emit this optional property"
 		},
 		"results.tests[].retryAttempts[].threadId": {
 			"supported": true,
@@ -845,8 +845,8 @@
 			"reason": "The reporter does not implement the optional diagnostic or CTRF derivation capability required for this scenario."
 		},
 		"assertion-failures-belong-to-attempt": {
-			"supported": false,
-			"reason": "The reporter does not implement the optional diagnostic or CTRF derivation capability required for this scenario."
+			"supported": true,
+			"reason": "Applicable to supported output"
 		},
 		"global-errors-belong-to-run": {
 			"supported": false,

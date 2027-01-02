@@ -976,3 +976,165 @@ describe("buildNumber configuration", () => {
 		});
 	}
 });
+
+describe("assertionFailures (CTRF 0.3.0)", () => {
+	const makeResult = (overrides: Partial<TestResult>): TestResult =>
+		({
+			status: "failed",
+			retry: 0,
+			workerIndex: 0,
+			parallelIndex: 0,
+			duration: 12,
+			startTime: new Date("2026-10-17T12:00:00Z"),
+			errors: [],
+			attachments: [],
+			steps: [],
+			stdout: [],
+			stderr: [],
+			...overrides,
+		}) as unknown as TestResult;
+
+	const makeTestCase = (
+		results: TestResult[],
+		expectedStatus: TestCase["expectedStatus"] = "passed",
+	): TestCase =>
+		({
+			id: "case-1",
+			title: "assertion failures test",
+			expectedStatus,
+			location: { file: "/spec/a.spec.ts", line: 1, column: 1 },
+			tags: [],
+			annotations: [],
+			parent: fakeSuite("suite", "a.spec.ts"),
+			results,
+		}) as unknown as TestCase;
+
+	const reportFor = (
+		testCase: TestCase,
+		options?: ConstructorParameters<typeof GenerateCtrfReport>[0],
+	) => {
+		const reporter = new GenerateCtrfReport(options);
+		reporter.processTest(testCase);
+		const report = JSON.parse(JSON.stringify(reporter.ctrfReport));
+		assert.doesNotThrow(() => validateStrict(report));
+		return report.results.tests[0];
+	};
+
+	it("emits assertionFailures from single testResult.error when errors is empty", () => {
+		const result = makeResult({
+			error: {
+				message: "\u001b[31mexpected 1 to equal 2\u001b[39m",
+				stack:
+					"Error: \u001b[31mexpected 1 to equal 2\u001b[39m\n    at a.spec.ts:5",
+				snippet: "5 | expect(1).toBe(2)",
+			},
+			errors: [],
+		});
+
+		const test = reportFor(makeTestCase([result]));
+		expect(test.assertionFailures).toStrictEqual([
+			{
+				message: "expected 1 to equal 2",
+				trace: "Error: expected 1 to equal 2\n    at a.spec.ts:5",
+			},
+		]);
+	});
+
+	it("emits multiple assertionFailures from testResult.errors in order", () => {
+		const result = makeResult({
+			error: { message: "first", stack: "trace-1" },
+			errors: [
+				{ message: "first", stack: "trace-1" },
+				{ message: "second", stack: "trace-2" },
+			],
+		});
+
+		const test = reportFor(makeTestCase([result]));
+		expect(test.assertionFailures).toStrictEqual([
+			{ message: "first", trace: "trace-1" },
+			{ message: "second", trace: "trace-2" },
+		]);
+	});
+
+	it("omits empty TestError objects and omits assertionFailures when none remain", () => {
+		const result = makeResult({
+			error: {},
+			errors: [{}, { message: undefined, stack: undefined }],
+		});
+
+		const test = reportFor(makeTestCase([result]));
+		expect(Object.hasOwn(test, "assertionFailures")).toBe(false);
+	});
+
+	it("preserves partial entries containing only message or only trace", () => {
+		const result = makeResult({
+			errors: [{ message: "only message" }, { stack: "only trace" }],
+		});
+
+		const test = reportFor(makeTestCase([result]));
+		expect(test.assertionFailures).toStrictEqual([
+			{ message: "only message" },
+			{ trace: "only trace" },
+		]);
+	});
+
+	it("records assertionFailures on failed retryAttempts and omits them on passing final attempt", () => {
+		const retry1 = makeResult({
+			status: "failed",
+			retry: 0,
+			errors: [{ message: "retry-1 failure", stack: "trace-1" }],
+		});
+		const retry2 = makeResult({
+			status: "timedOut",
+			retry: 1,
+			error: { message: "retry-2 timeout", stack: "trace-2" },
+			errors: [],
+		});
+		const finalPass = makeResult({
+			status: "passed",
+			retry: 2,
+			error: { message: "should be ignored" },
+			errors: [{ message: "should be ignored" }],
+		});
+
+		const test = reportFor(makeTestCase([retry1, retry2, finalPass]));
+		expect(test.status).toBe("passed");
+		expect(test.flaky).toBe(true);
+		expect(Object.hasOwn(test, "assertionFailures")).toBe(false);
+		expect(test.retryAttempts[0].assertionFailures).toStrictEqual([
+			{ message: "retry-1 failure", trace: "trace-1" },
+		]);
+		expect(test.retryAttempts[1].assertionFailures).toStrictEqual([
+			{ message: "retry-2 timeout", trace: "trace-2" },
+		]);
+	});
+
+	it("handles interrupted attempts and omits assertionFailures on skipped or minimal reports", () => {
+		const interrupted = makeResult({
+			status: "interrupted",
+			errors: [{ message: "interrupted run" }],
+		});
+		expect(
+			reportFor(makeTestCase([interrupted])).assertionFailures,
+		).toStrictEqual([{ message: "interrupted run" }]);
+
+		const skipped = makeResult({
+			status: "skipped",
+			errors: [{ message: "should not appear" }],
+		});
+		expect(
+			Object.hasOwn(reportFor(makeTestCase([skipped])), "assertionFailures"),
+		).toBe(false);
+
+		const failed = makeResult({
+			status: "failed",
+			errors: [{ message: "failed in minimal" }],
+		});
+		expect(
+			Object.hasOwn(
+				reportFor(makeTestCase([failed]), { minimal: true }),
+				"assertionFailures",
+			),
+		).toBe(false);
+	});
+});
